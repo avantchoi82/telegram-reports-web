@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FRED · Reports</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<button class="menu-btn" id="menuBtn" aria-label="메뉴 열기">☰</button>
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><div class="brand-mark">R</div><div><strong>Reports</strong><span>텔레그램 스케줄러 아카이브</span></div></div>
+  <nav>
+    <a class="nav-home" href="index.html">대시보드</a>
+    <div class="nav-group">미국 테마 지수</div>
+    <a href="us-theme.html">전체 차트</a>
+      <a class="sub" href="us-theme.html#security">보안</a>
+      <a class="sub" href="us-theme.html#ai_bio">AI생물학 연구자동화</a>
+      <a class="sub" href="us-theme.html#rare_critical">희토류 및 핵심광물</a>
+      <a class="sub" href="us-theme.html#robot">로봇</a>
+      <a class="sub" href="us-theme.html#space">우주</a>
+      <a class="sub" href="us-theme.html#defense">국방</a>
+    <div class="nav-group">FRED</div>
+    <a class="sub" href="fred.html#credit-crunch">신용경색 리포트</a>
+    <a class="sub" href="fred.html#liquidity">유동성 대시보드</a>
+    <div class="nav-group">시장 지표</div>
+    <a href="kofia.html">KOFIA</a>
+    <a href="memory.html">메모리가격</a>
+  </nav>
+  <div class="sidebar-foot">비공개 리포지토리<br><a href="https://github.com/avantchoi82/telegram-reports-web">avantchoi82/telegram-reports-web</a><br>최종 발행 2026-12-31 08:17 KST</div>
+</aside>
+<main class="main">
+  <header class="topbar"><h1>FRED</h1><span class="muted">미국 금융시장 유동성·신용 리스크 모니터링</span></header>
+<section class="card" id="credit-crunch">
+  <div class="card-head"><h2>신용경색 리스크 모니터링 보고서</h2><span><span class="muted small">갱신 2026-12-31 08:00</span> <a class="btn" href="content/fred/credit_crunch_report.pdf">PDF 원본</a></span></div>
+  <div class="article"><h2>[Daily] 미국 금융시장 신용경색 리스크 모니터링 보고서</h2>
+<p><strong>발간 일자:</strong> 2026년 12월 31일</p>
+<p><strong>작성 기관:</strong> 리스크관리본부</p>
+<hr>
+<h3>1. 오늘의 종합 리스크 지수 (CCRI)</h3>
+<h4>현재 위험도: 정상 (15 점 / 100점)</h4>
+<blockquote><strong>한줄 요약:</strong> SOFR - IORB 스프레드가 가장 큰 기여 요인이지만 주요 자금시장 지표는 전반적으로 정상권입니다.</blockquote>
+<hr>
+<h3>2. 세부 지표별 모니터링 데이터</h3>
+<table>
+<thead><tr><th>지표명</th><th>현재 수치</th><th>이전 거래일/관측치 대비 변동</th><th>위험 구간 분류</th><th>평가 점수</th></tr></thead>
+<tbody>
+<tr><td><strong>SLOOS (분기 수치)</strong></td><td>1.7%</td><td>+1.7%p (전분기)</td><td>정상</td><td>1점 / 20점</td></tr>
+<tr><td><strong>TED Spread (SOFR proxy)</strong></td><td>-0.34%p</td><td>+0.03%p</td><td>정상</td><td>0점 / 30점</td></tr>
+<tr><td><strong>SOFR - IORB 스프레드</strong></td><td>0.06%p</td><td>-0.01%p</td><td>주의</td><td>11점 / 20점</td></tr>
+<tr><td><strong>High Yield Spread</strong></td><td>3.51%p</td><td>-0.01%p</td><td>정상</td><td>3점 / 30점</td></tr>
+</tbody></table>
+<hr>
+<h3>3. 종합 정량 평가 및 리스크 분석</h3>
+<p>* <strong>은행권 선행 심리:</strong> SLOOS는 1.7%로 정상 구간입니다. 은행권 대출 기준은 급격한 공급 위축보다 제한적 긴축에 가까운 흐름입니다.</p>
+<p>* <strong>단기 자금 시장 동향:</strong> TED proxy는 -0.34%p, SOFR-IORB는 0.06%p입니다. 단기자금시장 스프레드 확대 여부를 일 단위로 확인해야 합니다.</p>
+<p>* <strong>기업 신용 위험 전이:</strong> 하이일드 OAS는 3.51%p로 정상 구간입니다. 투기등급 기업 신용위험의 광범위한 전이는 아직 제한적입니다.</p>
+<hr>
+<h3>4. 자산배분 및 포트폴리오 대응 전략</h3>
+<p>* <strong>안전자산(현금/국채) 비중 조정:</strong> 기존 위험자산 비중을 유지하되, 단기국채와 달러 현금 완충을 유지합니다.</p>
+<p>* <strong>편입 제한 자산군 설정:</strong> 투기등급 신규 편입은 가능하나, 스프레드 급등 시 자동 축소 기준을 사전에 둡니다.</p>
+<p>* <strong>기타 특이사항:</strong> TEDRATE는 LIBOR 종료로 중단되어 SOFR 기반 proxy를 사용합니다. 연준 유동성 창구, 재무부 현금잔고, 주요 신용 이벤트 발표일을 함께 점검합니다.</p>
+<hr>
+<h3>5. 데이터 기준</h3>
+<p>* SLOOS (분기 수치): 2026-10-01 기준, DRTSCILM: C&amp;I 대출 기준 순긴축 비율</p>
+<p>* TED Spread (SOFR proxy): 2026-12-29 기준, TEDRATE 중단으로 90-Day Average SOFR - 3M T-Bill 사용</p>
+<p>* SOFR - IORB 스프레드: 2026-12-29 기준, SOFR가 IORB를 웃돌면 준비금/레포 시장 압박 신호</p>
+<p>* High Yield Spread: 2026-12-29 기준, ICE BofA US High Yield Index OAS</p></div>
+</section>
+<section class="card" id="liquidity">
+  <div class="card-head"><h2>유동성 대시보드</h2><span class="muted small">파일 기준 2026-11-13 12:55 <span class="badge warn">파일 기준 7일 이상 경과</span></span></div>
+  <img class="chart-img" src="content/fred/liquidity_dashboard.png" alt="FRED 유동성 대시보드">
+</section>
+  <footer class="site-foot">출처: 각 프로젝트 스케줄러 산출물 자동 발행 · KIS 계좌현황 및 성과 관련 메시지 제외 · 원본은 각 프로젝트 폴더에 보관</footer>
+</main>
+<script src="assets/site.js"></script>
+</body>
+</html>

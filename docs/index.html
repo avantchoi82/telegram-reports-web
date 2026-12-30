@@ -1,32 +1,63 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><title>텔레그램 스케줄러 리포트</title></head><body style="font-family:sans-serif;max-width:1100px;margin:auto;padding:16px">
-<h2>텔레그램 스케줄러 리포트 웹 아카이브 (비공개)</h2>
-<p>- 최종 발행: 2026-12-31 08:08 KST</p>
-<p>- 범위: 미국 테마 지수 · FRED · KOFIA · 메모리가격 (DRAMeXchange)</p>
-<p>- 제외: KIS 계좌현황 및 성과 관련 메시지 일체</p>
-<p>- 본 리포지토리는 최신본 위주로 유지합니다. 원본 산출물은 각 프로젝트 `reports/`·`outputs/`에 그대로 남아 있습니다.</p>
-<h3>미국 테마 지수 (최근 50거래일)</h3>
-<p>- 실행: 20261231_073015 / 생성: 2026-12-31T07:30:18+09:00</p>
-<h4>AI생물학 연구자동화 (2026-10-20~2026-12-30, +0.95%)</h4>
-<p><img alt="AI생물학 연구자동화" src="../content/us-theme/20261231_073015/theme_ai_bio_50d.png" style="max-width:100%"></p>
-<h4>국방 (2026-10-20~2026-12-30, +13.80%)</h4>
-<p><img alt="국방" src="../content/us-theme/20261231_073015/theme_defense_50d.png" style="max-width:100%"></p>
-<h4>희토류 및 핵심광물 (2026-10-20~2026-12-30, -16.60%)</h4>
-<p><img alt="희토류 및 핵심광물" src="../content/us-theme/20261231_073015/theme_rare_critical_50d.png" style="max-width:100%"></p>
-<h4>로봇 (2026-10-20~2026-12-30, -9.94%)</h4>
-<p><img alt="로봇" src="../content/us-theme/20261231_073015/theme_robot_50d.png" style="max-width:100%"></p>
-<h4>보안 (2026-10-20~2026-12-30, +42.42%)</h4>
-<p><img alt="보안" src="../content/us-theme/20261231_073015/theme_security_50d.png" style="max-width:100%"></p>
-<h4>우주 (2026-10-20~2026-12-30, -6.17%)</h4>
-<p><img alt="우주" src="../content/us-theme/20261231_073015/theme_space_50d.png" style="max-width:100%"></p>
-<h3>FRED</h3>
-<p>- 신용경색 리스크 보고서 (갱신 2026-12-31 08:00): <a href="../content/fred/credit_crunch_report.md">Markdown</a> · <a href="../content/fred/credit_crunch_report.pdf">PDF</a></p>
-<p>- 유동성 대시보드 (파일 기준 2026-11-13 12:55):</p>
-<p><img alt="FRED liquidity dashboard" src="../content/fred/liquidity_dashboard.png" style="max-width:100%"></p>
-<h3>KOFIA</h3>
-<p>- 최신 이미지: `증시자금_신용비율_그래프.png` (기준 2026-12-30 13:22)</p>
-<p><img alt="KOFIA latest" src="../content/kofia/kofia_latest.png" style="max-width:100%"></p>
-<h3>메모리가격 (DRAMeXchange)</h3>
-<p>- 차트 기준: 2026-12-31 06:00 / 크롤: 2026-12-31T06:00:08+09:00 / 섹션: DRAM Spot Price, Flash Spot Price, GDDR Spot Price, Memory Card Price, Module Spot Price, SSD Street Price, Wafer Spot Price</p>
-<p><img alt="Memory prices" src="../content/memory/memory_prices.png" style="max-width:100%"></p>
-</body></html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>대시보드 · Reports</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<button class="menu-btn" id="menuBtn" aria-label="메뉴 열기">☰</button>
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><div class="brand-mark">R</div><div><strong>Reports</strong><span>텔레그램 스케줄러 아카이브</span></div></div>
+  <nav>
+    <a class="nav-home" href="index.html">대시보드</a>
+    <div class="nav-group">미국 테마 지수</div>
+    <a href="us-theme.html">전체 차트</a>
+      <a class="sub" href="us-theme.html#security">보안</a>
+      <a class="sub" href="us-theme.html#ai_bio">AI생물학 연구자동화</a>
+      <a class="sub" href="us-theme.html#rare_critical">희토류 및 핵심광물</a>
+      <a class="sub" href="us-theme.html#robot">로봇</a>
+      <a class="sub" href="us-theme.html#space">우주</a>
+      <a class="sub" href="us-theme.html#defense">국방</a>
+    <div class="nav-group">FRED</div>
+    <a class="sub" href="fred.html#credit-crunch">신용경색 리포트</a>
+    <a class="sub" href="fred.html#liquidity">유동성 대시보드</a>
+    <div class="nav-group">시장 지표</div>
+    <a href="kofia.html">KOFIA</a>
+    <a href="memory.html">메모리가격</a>
+  </nav>
+  <div class="sidebar-foot">비공개 리포지토리<br><a href="https://github.com/avantchoi82/telegram-reports-web">avantchoi82/telegram-reports-web</a><br>최종 발행 2026-12-31 08:17 KST</div>
+</aside>
+<main class="main">
+  <header class="topbar"><h1>대시보드</h1><span class="muted">스케줄러 리포트 최신 현황</span></header>
+<div class="stat-row"><div class="stat-chip"><div class="k">최종 발행</div><div class="v">2026-12-31 08:17 KST</div></div><div class="stat-chip"><div class="k">테마 지수 기준일</div><div class="v">2026-12-30</div></div><div class="stat-chip"><div class="k">메모리 크롤</div><div class="v">2026-12-31T06:00:08</div></div><div class="stat-chip"><div class="k">KOFIA 기준</div><div class="v">2026-12-30</div></div></div><div class="grid-wrap"><section class="card">
+  <div class="card-head"><h3>미국 테마 지수</h3><a class="btn ghost" href="us-theme.html">전체 차트</a></div>
+  <table class="data"><thead><tr><th>테마</th><th>50거래일 구간</th><th>수익률</th></tr></thead><tbody>
+<tr><td><a href="us-theme.html#ai_bio">AI생물학 연구자동화</a></td><td class="muted">2026-10-20~2026-12-30</td><td><span class="badge pos">+0.95%</span></td></tr>
+<tr><td><a href="us-theme.html#defense">국방</a></td><td class="muted">2026-10-20~2026-12-30</td><td><span class="badge pos">+13.80%</span></td></tr>
+<tr><td><a href="us-theme.html#rare_critical">희토류 및 핵심광물</a></td><td class="muted">2026-10-20~2026-12-30</td><td><span class="badge neg">-16.60%</span></td></tr>
+<tr><td><a href="us-theme.html#robot">로봇</a></td><td class="muted">2026-10-20~2026-12-30</td><td><span class="badge neg">-9.94%</span></td></tr>
+<tr><td><a href="us-theme.html#security">보안</a></td><td class="muted">2026-10-20~2026-12-30</td><td><span class="badge pos">+42.42%</span></td></tr>
+<tr><td><a href="us-theme.html#space">우주</a></td><td class="muted">2026-10-20~2026-12-30</td><td><span class="badge neg">-6.17%</span></td></tr>
+  </tbody></table>
+  <p><img class="thumb" src="content/us-theme/20261231_073015/theme_security_50d.png" alt="보안 테마 50거래일 지수"></p>
+</section>
+<section class="card">
+  <div class="card-head"><h3>FRED 신용경색 리스크</h3><a class="btn ghost" href="fred.html">리포트 보기</a></div><p><span class="badge pos">현재 위험도: 정상 (15 점 / 100점)</span></p><p class="muted">SOFR - IORB 스프레드가 가장 큰 기여 요인이지만 주요 자금시장 지표는 전반적으로 정상권입니다.</p><p class="small muted">유동성 대시보드 기준 2026-11-13 12:55</p><img class="thumb" src="content/fred/liquidity_dashboard.png" alt="FRED 유동성 대시보드"></section>
+<section class="card">
+  <div class="card-head"><h3>KOFIA 최신 지표</h3><a class="btn ghost" href="kofia.html">크게 보기</a></div>
+  <p class="small muted">증시자금_신용비율_그래프.png · 기준 2026-12-30 13:22</p>
+  <a class="thumb-link" href="kofia.html"><img class="thumb" src="content/kofia/kofia_latest.png" alt="KOFIA 최신 이미지"></a>
+</section>
+<section class="card">
+  <div class="card-head"><h3>메모리가격 (DRAMeXchange)</h3><a class="btn ghost" href="memory.html">상세 보기</a></div>
+  <p class="small muted">크롤 2026-12-31T06:00:08+09:00</p>
+  <p><span class="chip">DRAM Spot Price</span><span class="chip">Flash Spot Price</span><span class="chip">GDDR Spot Price</span><span class="chip">Memory Card Price</span><span class="chip">Module Spot Price</span><span class="chip">SSD Street Price</span><span class="chip">Wafer Spot Price</span></p>
+  <a class="thumb-link" href="memory.html"><img class="thumb" src="content/memory/memory_prices.png" alt="메모리 가격 차트"></a>
+</section></div>
+  <footer class="site-foot">출처: 각 프로젝트 스케줄러 산출물 자동 발행 · KIS 계좌현황 및 성과 관련 메시지 제외 · 원본은 각 프로젝트 폴더에 보관</footer>
+</main>
+<script src="assets/site.js"></script>
+</body>
+</html>
