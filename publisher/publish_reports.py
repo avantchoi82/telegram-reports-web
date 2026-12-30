@@ -44,9 +44,12 @@ FORBIDDEN = [
 def log(message: str) -> None:
     line = f"[{datetime.now(KST):%Y-%m-%d %H:%M:%S}] {message}"
     print(line, flush=True)
-    LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with LOG_PATH.open("a", encoding="utf-8") as handle:
-        handle.write(line + "\n")
+    try:
+        LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        with LOG_PATH.open("a", encoding="utf-8") as handle:
+            handle.write(line + "\n")
+    except OSError:
+        pass  # scheduler bat already redirects stdout to this file (Windows lock)
 
 
 def load_config() -> dict:
