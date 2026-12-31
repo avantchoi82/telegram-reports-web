@@ -117,6 +117,12 @@ def collect_fred(cfg: dict) -> dict:
     if png_src.exists():
         shutil.copy2(png_src, dest / "liquidity_dashboard.png")
         info["liquidity_dashboard"] = fmt_dt(png_src)
+    result_src = Path(cfg.get("fred_credit_crunch_result", ""))
+    if result_src.exists():  # parsed for the CCRI guide tables; not copied as-is
+        try:
+            info["result"] = json.loads(result_src.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError) as exc:
+            log(f"fred: result json parse failed: {exc}")
     log(f"fred: {info}")
     return info
 
@@ -223,6 +229,7 @@ def generate_readme(us_theme: dict | None, fred: dict, kofia: dict | None, memor
     if fred.get("liquidity_dashboard"):
         lines.append(f"- 유동성 대시보드 (파일 기준 {fred['liquidity_dashboard']}):")
         lines.append("![FRED liquidity dashboard](docs/content/fred/liquidity_dashboard.png)")
+    lines.append("- 지표 해설: [CCRI 구성·해설](docs/fred.html#ccri-guide) · [패널별 해설](docs/fred.html#dashboard-guide)")
     lines.append("")
 
     lines += ["## KOFIA", ""]
@@ -320,6 +327,129 @@ def _badge(ret: object) -> str:
     return '<span class="badge warn">-</span>'
 
 
+# Explanations mirror fred/credit_crunch_risk_report.py:calculate_metrics
+# (series, weights, score ranges, thresholds) and
+# fred/liquidity_dashboard.py panel formulas. Keep in sync with those files.
+CCRI_GUIDE: list[dict] = [
+    {
+        "key": "sloos", "series": "DRTSCILM (분기)",
+        "meaning": "연준 대출담당자 설문(SLOOS)에서 기업(C&I) 대출기준을 조인 은행 비율에서 완화한 은행 비율을 뺀 값. 양수일수록 은행이 대출 문턱을 높이는 중입니다.",
+        "why": "은행권 신용공급의 선행지표입니다. 기준 강화가 확산되면 실제 신용축소로 1~2분기 뒤 나타날 수 있어, 경색의 가장 이른 신호 중 하나로 봅니다.",
+        "score_range": "0% → 0점, 50% → 만점 20점 (선형 비례)",
+        "threshold": "주의 ≥ 20% · 위험 ≥ 40%",
+    },
+    {
+        "key": "ted_proxy", "series": "90일 평균 SOFR − 3M T-Bill",
+        "meaning": "초단기 달러 조달금리(SOFR 프리미엄)에서 무위험 3개월 국채금리(T-Bill)를 뺀 값. LIBOR 종료로 기존 TED 스프레드(3M LIBOR − T-Bill)를 SOFR 기반으로 대체한 프록시입니다.",
+        "why": "은행 간 단기 자금시장의 스트레스 게이지입니다. 위기 국면(2008년 등)에는 급등하며, 넓어질수록 달러 펀딩 경색으로 해석합니다. 90일 평균을 써서 하루 노이즈는 완만합니다.",
+        "score_range": "0.10%p → 0점, 1.00%p → 만점 30점 (선형 비례)",
+        "threshold": "주의 ≥ 0.35%p · 위험 ≥ 0.75%p",
+    },
+    {
+        "key": "sofr_iorb", "series": "SOFR − IORB",
+        "meaning": "담보부 레포 사용금리(SOFR)에서 연준 지급준비금 이자율(IORB)을 뺀 값. SOFR가 정책 하한(IORB)을 웃돌기 시작하면 준비금·레포 시장이 빠듯하다는 뜻입니다.",
+        "why": "2019년 9월 레포 위기와 2023년 은행 스트레스 때처럼, 준비금 희소나 딜러 대차대조표 압박이 나타나면 먼저 벌어지는 스프레드입니다. 단기 자금시장 경색의 실시간 신호입니다.",
+        "score_range": "-0.05%p → 0점, +0.15%p → 만점 20점 (선형 비례)",
+        "threshold": "주의 ≥ 0.00%p · 위험 ≥ +0.10%p",
+    },
+    {
+        "key": "high_yield", "series": "BAMLH0A0HYM2 (ICE BofA HY OAS)",
+        "meaning": "투기등급(HY) 회사채가 국채 위에 얹는 신용 스프레드(OAS). 기업 디폴트 위험에 대한 시장의 요구 보상이며, 리스크인verse 지표로 값이 커질수록 위험합니다.",
+        "why": "신용사이클의 확인지표입니다. 자금시장 지표보다 늦게 움직이지만, 스프레드가 급확대되면 기업 차입비용 상승과 신규 발행 위축으로 실물 신용축소가 동반됩니다.",
+        "score_range": "3.0%p → 0점, 8.0%p → 만점 30점 (선형 비례)",
+        "threshold": "주의 ≥ 4.50%p · 위험 ≥ 6.00%p",
+    },
+]
+
+DASHBOARD_PANELS: list[tuple[str, str, str]] = [
+    ("지표1 · 연준 순유동성", "(연준 총자산 WALCL − 역레포 RRP − 재무부 TGA 잔액) ÷ 1e6 (조달러)", "상승 = 유동성 증가(위험자산 우호), 하락 = 긴축 환경. 연준 대차대조표가 민간에 실제로 공급되는 유동성 근사치입니다."),
+    ("지표2 · SOFR-EFFR 스프레드", "(SOFR − EFFR) × 100 (bp)", "±5bp 정상, +5bp 경계, +10bp 초과는 레포 스트레스로 연준 개입 가능성을 경계합니다."),
+    ("지표3 · 종합 유동성 지수 (Z-Score)", "원지표 = 은행 준비금 WTREGEN(조달러) − (SOFR−EFFR)(bp), 최근 252일 롤링 평균·표준편차로 정규화", "준비금이 많고 자금시장 스트레스가 낮을수록 원지표가 커집니다. Z > +1 유동성 과잉, Z < −1 유동성 부족으로 읽습니다."),
+    ("지표4 · 준비금/GDP 비율", "은행 준비금(십억달러) ÷ 명목 GDP × 100 (%)", "10% 이상 충분, 8~10% 적정, 8% 미만은 준비금 희소·QT 종료 신호로 해석합니다."),
+    ("지표5 · 신용 스프레드 (IG·HY OAS)", "IG: BAMLC0A0CM, HY: BAMLH0A0HYM2 (각 ×100, bp)", "확대 = 리스크 오프. HY 500bp 이상은 스트레스 구간입니다 (차트 점선은 IG 150bp·HY 400bp 참고선)."),
+    ("지표6 · 금융상황지수 (NFCI·ANFCI)", "시카고 연준 NFCI (100여 개 금융지표 종합), ANFCI는 조정 버전", "양수 = 금융환경 긴축, 음수 = 완화, 0 = 역사적 평균. ±0.5 이상이면 완화/긴축이 뚜렷한 구간입니다."),
+]
+
+ADVANCED_PANELS: list[tuple[str, str]] = [
+    ("상관 히트맵 · 60일 롤링 상관", "지표 간 Pearson 상관과 순유동성 기준 60일 롤링 상관. |r| > 0.7이면 강한 동조화, 음의 상관 구간은 분산·헷지 단서로 봅니다."),
+    ("HMM 레짐 탐지 (3-State)", "은닉 마르코프 모델이 유동성 상태를 확장(Risk-On)·중립·수축(Risk-Off) 3개 레짐으로 분류한 확률입니다. 우세 확률이 바뀌면 국면 전환 신호로 봅니다."),
+    ("유동성 레짐 지수 (LRI)", "유동성 지표 묶음을 RSI 스타일(0~100) 지수 하나로 압축한 값. 70 초과는 확장 국면, 30 미만은 수축 국면으로 해석합니다."),
+    ("XGBoost LRI 예측 · 특성 중요도", "머신러닝이 LRI를 예측한 결과와 기여도가 큰 상위 15개 지표입니다. 예측 자체보다 어떤 지표가 레짐을 움직이는지 확인하는 보조 자료로 씁니다."),
+    ("레짐별 시장 성과", "확장·중립·수축 레짐 구간별 주가(S&P 500 등)의 연평균 수익률·샤프·승률 통계입니다. 유동성과 주가의 관계 확인용으로, 과거 구간 통계이며 미래 수익을 보장하지 않습니다."),
+]
+
+
+def _ccri_guide_html(fred: dict) -> str:
+    result = fred.get("result") or {}
+    metrics = {m.get("key", ""): m for m in result.get("metrics", [])}
+    rows = []
+    for guide in CCRI_GUIDE:
+        m = metrics.get(guide["key"], {})
+        value = f"{m['value']:.2f}{m.get('unit', '')}" if isinstance(m.get("value"), (int, float)) else "-"
+        score = f"{m['score']} / {m['max_score']}점" if "score" in m else "-"
+        level = str(m.get("risk_level", "-"))
+        badge_cls = {"정상": "pos", "주의": "warn", "위험": "neg"}.get(level, "")
+        rows.append(
+            f"<tr><td><strong>{_esc(m.get('name', guide['key']))}</strong><br>"
+            f'<span class="muted small">{_esc(guide["series"])}</span></td>'
+            f'<td>{_esc(guide["meaning"])}</td>'
+            f'<td>{_esc(guide["why"])}</td>'
+            f'<td class="small">{_esc(guide["score_range"])}<br>{_esc(guide["threshold"])}</td>'
+            f"<td>{_esc(value)}</td><td>{_esc(score)}</td>"
+            f'<td><span class="badge {badge_cls}">{_esc(level)}</span></td></tr>'
+        )
+    ccri = result.get("ccri_score", "-")
+    level_now = result.get("ccri_level", "")
+    rows.append(
+        f'<tr><td><strong>CCRI 종합지수</strong><br><span class="muted small">4개 지표 점수 합산 (0~100)</span></td>'
+        f"<td>아래 4개 지표 점수의 합. 각 지표는 구간 안에서 선형 비례로 배점화됩니다 (예: TED 0.10%p=0점 ~ 1.00%p=30점).</td>"
+        f"<td>어느 한 지표만 급등해도 종합이 오르지만, 자금시장·신용·은행대출을 함께 보므로 단일 지표 노이즈에 덜 취약합니다.</td>"
+        f'<td class="small">정상 0~34 · 주의 35~64 · 위험 65~100</td>'
+        f"<td>-</td><td><strong>{_esc(ccri)} / 100점</strong></td>"
+        f'<td><span class="badge {"pos" if level_now == "정상" else "warn" if level_now == "주의" else "neg"}">{_esc(level_now or "-")}</span></td></tr>'
+    )
+    return f"""<section class="card" id="ccri-guide">
+  <div class="card-head"><h2>CCRI 종합지수 구성과 지표별 해설</h2><span class="muted small">산출 로직: fred/credit_crunch_risk_report.py</span></div>
+  <p><strong>종합지수 산식:</strong> CCRI = SLOOS 점수(0~20) + TED proxy 점수(0~30) + SOFR-IORB 점수(0~20) + HY 스프레드 점수(0~30). 등급은 0~34 정상, 35~64 주의, 65~100 위험입니다.</p>
+  <div style="overflow-x:auto"><table class="data">
+    <thead><tr><th>지표</th><th>무엇을 측정하나</th><th>왜 신용경색 신호인가</th><th>점수화 구간 · 주의/위험 기준</th><th>현재값</th><th>현재 점수</th><th>판정</th></tr></thead>
+    <tbody>
+{chr(10).join(rows)}
+    </tbody>
+  </table></div>
+  <p class="muted small">주의: 이 점수는 보고서 자체의 규칙 기반 스코어이며 투자 권유가 아닙니다. SLOOS는 분기 지표라 일별 지표와 시차가 있습니다.</p>
+</section>"""
+
+
+def _dashboard_guide_html() -> str:
+    core_rows = "\n".join(
+        f"<tr><td><strong>{_esc(name)}</strong></td><td>{_esc(formula)}</td><td>{_esc(reading)}</td></tr>"
+        for name, formula, reading in DASHBOARD_PANELS
+    )
+    adv_rows = "\n".join(
+        f"<tr><td><strong>{_esc(name)}</strong></td><td>{_esc(desc)}</td></tr>"
+        for name, desc in ADVANCED_PANELS
+    )
+    return f"""<section class="card" id="dashboard-guide">
+  <div class="card-head"><h2>유동성 대시보드 패널별 해설</h2><span class="muted small">산출 로직: fred/liquidity_dashboard.py</span></div>
+  <p><strong>종합 유동성 지수(Z-Score)의 구성항목:</strong> ① 은행 준비금(WTREGEN, 조달러) ② 종단금리 스트레스(SOFR−EFFR, bp)를 뺀 값입니다. 즉 원지표 = 준비금 − 스프레드(bp)로 정의하고, 최근 252일 롤링 평균·표준편차로 표준화해 Z-Score를 만듭니다. 준비금이 늘고 자금시장 스트레스가 낮을수록 Z가 높아집니다.</p>
+  <h3>핵심 지표 1~6</h3>
+  <div style="overflow-x:auto"><table class="data">
+    <thead><tr><th>패널</th><th>구성 · 산식</th><th>해석 기준</th></tr></thead>
+    <tbody>
+{core_rows}
+    </tbody>
+  </table></div>
+  <h3>고급 분석 패널</h3>
+  <div style="overflow-x:auto"><table class="data">
+    <thead><tr><th>패널</th><th>설명</th></tr></thead>
+    <tbody>
+{adv_rows}
+    </tbody>
+  </table></div>
+</section>"""
+
+
 def _sidebar_html(now_str: str) -> str:
     theme_links = "\n".join(
         f'      <a class="sub" href="us-theme.html#{key}">{title}</a>'
@@ -334,7 +464,9 @@ def _sidebar_html(now_str: str) -> str:
 {theme_links}
     <div class="nav-group">FRED</div>
     <a class="sub" href="fred.html#credit-crunch">신용경색 리포트</a>
+    <a class="sub" href="fred.html#ccri-guide">CCRI 구성·해설</a>
     <a class="sub" href="fred.html#liquidity">유동성 대시보드</a>
+    <a class="sub" href="fred.html#dashboard-guide">패널별 해설</a>
     <div class="nav-group">시장 지표</div>
     <a href="kofia.html">KOFIA</a>
     <a href="memory.html">메모리가격</a>
@@ -489,10 +621,12 @@ def generate_site(us_theme: dict | None, fred: dict, kofia: dict | None, memory:
   <div class="card-head"><h2>신용경색 리스크 모니터링 보고서</h2><span><span class="muted small">갱신 {_esc(fred.get("credit_crunch_md", "-"))}</span> <a class="btn" href="content/fred/credit_crunch_report.pdf">PDF 원본</a></span></div>
   <div class="article">{fred_article}</div>
 </section>
+{_ccri_guide_html(fred)}
 <section class="card" id="liquidity">
   <div class="card-head"><h2>유동성 대시보드</h2><span class="muted small">파일 기준 {_esc(fred.get("liquidity_dashboard", "-"))}{liq_note}</span></div>
   <img class="chart-img" src="content/fred/liquidity_dashboard.png" alt="FRED 유동성 대시보드">
-</section>"""
+</section>
+{_dashboard_guide_html()}"""
     write_page("fred.html", "FRED", "미국 금융시장 유동성·신용 리스크 모니터링", fred_body)
 
     # ---- KOFIA ------------------------------------------------------------

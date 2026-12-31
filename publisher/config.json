@@ -4,6 +4,7 @@
   "us_theme_retain_runs": 2,
   "fred_credit_crunch_md": "C:\\Users\\user\\PycharmProjects\\fred\\outputs\\credit_crunch_report.md",
   "fred_credit_crunch_pdf": "C:\\Users\\user\\PycharmProjects\\fred\\output\\pdf\\credit_crunch_report.pdf",
+  "fred_credit_crunch_result": "C:\\Users\\user\\PycharmProjects\\fred\\outputs\\credit_crunch_result.json",
   "fred_liquidity_dashboard_png": "C:\\Users\\user\\PycharmProjects\\fred\\outputs\\liquidity_dashboard.png",
   "kofia_search_dirs": [
     "C:\\Users\\user\\PycharmProjects\\kofia\\output",

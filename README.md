@@ -1,6 +1,6 @@
 # 텔레그램 스케줄러 리포트 웹 아카이브 (비공개)
 
-- 최종 발행: 2026-12-31 08:35 KST
+- 최종 발행: 2026-12-31 10:28 KST
 - 범위: 미국 테마 지수 · FRED · KOFIA · 메모리가격 (DRAMeXchange)
 - 제외: KIS 계좌현황 및 성과 관련 메시지 일체
 - 본 리포지토리는 최신본 위주로 유지합니다. 원본 산출물은 각 프로젝트 `reports/`·`outputs/`에 그대로 남아 있습니다.
@@ -31,6 +31,7 @@
 - 신용경색 리스크 보고서 (갱신 2026-12-31 08:00): [Markdown](docs/content/fred/credit_crunch_report.md) · [PDF](docs/content/fred/credit_crunch_report.pdf)
 - 유동성 대시보드 (파일 기준 2026-11-13 12:55):
 ![FRED liquidity dashboard](docs/content/fred/liquidity_dashboard.png)
+- 지표 해설: [CCRI 구성·해설](docs/fred.html#ccri-guide) · [패널별 해설](docs/fred.html#dashboard-guide)
 
 ## KOFIA
 
