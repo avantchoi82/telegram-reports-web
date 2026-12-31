@@ -2,6 +2,8 @@
   "projects_root": "C:\\Users\\user\\PycharmProjects",
   "us_theme_index_dir": "C:\\Users\\user\\PycharmProjects\\usstock\\reports\\theme_index",
   "us_theme_retain_runs": 2,
+  "theme_catalog_path": "C:\\Users\\user\\PycharmProjects\\usstock\\theme_catalog.py",
+  "merged_parquet_path": "C:\\Users\\user\\PycharmProjects\\merge\\data\\sources\\us_stock\\merged_us_stock_data.parquet",
   "fred_credit_crunch_md": "C:\\Users\\user\\PycharmProjects\\fred\\outputs\\credit_crunch_report.md",
   "fred_credit_crunch_pdf": "C:\\Users\\user\\PycharmProjects\\fred\\output\\pdf\\credit_crunch_report.pdf",
   "fred_credit_crunch_result": "C:\\Users\\user\\PycharmProjects\\fred\\outputs\\credit_crunch_result.json",

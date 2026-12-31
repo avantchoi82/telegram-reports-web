@@ -60,6 +60,43 @@ def fmt_dt(path: Path) -> str:
     return datetime.fromtimestamp(path.stat().st_mtime, KST).strftime("%Y-%m-%d %H:%M")
 
 
+def _load_theme_catalog(cfg: dict) -> tuple[dict, dict]:
+    """Load THEMES/COMPANY_INFO from usstock/theme_catalog.py (Korean names)."""
+    import importlib.util
+
+    path = Path(cfg.get("theme_catalog_path", ""))
+    if not path.exists():
+        return {}, {}
+    spec = importlib.util.spec_from_file_location("usstock_theme_catalog", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return dict(getattr(module, "THEMES", {})), dict(getattr(module, "COMPANY_INFO", {}))
+
+
+def _load_english_names(cfg: dict, tickers: list[str]) -> dict[str, str]:
+    """Latest English company names from the merged US-stock parquet."""
+    path = Path(cfg.get("merged_parquet_path", ""))
+    if not path.exists() or not tickers:
+        return {}
+    try:
+        import pandas as pd
+
+        frame = pd.read_parquet(
+            path, columns=["date", "ticker", "name"],
+            filters=[("ticker", "in", tickers)],
+        )
+    except Exception as exc:  # noqa: BLE001
+        log(f"us_theme: english names load failed: {exc}")
+        return {}
+    frame = frame.sort_values("date")
+    latest = frame.drop_duplicates("ticker", keep="last")
+    names = {}
+    for ticker, name in zip(latest["ticker"], latest["name"]):
+        cleaned = re.sub(r"\s+(Class [A-Z] )?(Common Stock|Common Shares|Ordinary Shares)\s*$", "", str(name)).strip()
+        names[str(ticker)] = cleaned
+    return names
+
+
 def collect_us_theme(cfg: dict) -> dict | None:
     base = Path(cfg["us_theme_index_dir"])
     if not base.exists():
@@ -92,6 +129,19 @@ def collect_us_theme(cfg: dict) -> dict | None:
                 "themes": data.get("themes", {}),
                 "charts": [c.name for c in charts],
             }
+    if meta is not None:
+        themes_cat, company_info = _load_theme_catalog(cfg)
+        all_tickers = sorted({t for th in themes_cat.values() for t in th.get("tickers", [])})
+        english = _load_english_names(cfg, all_tickers)
+        meta["catalog_tickers"] = {k: list(v.get("tickers", [])) for k, v in themes_cat.items()}
+        meta["companies"] = {
+            t: {
+                "ko": company_info.get(t, (t, ""))[0],
+                "desc": company_info.get(t, (t, ""))[1],
+                "en": english.get(t, ""),
+            }
+            for t in all_tickers
+        }
     # prune older retained runs from the working tree
     for run_dir, _, _ in runs[int(cfg.get("us_theme_retain_runs", 2)):]:
         stale = dest_root / run_dir.name
@@ -219,6 +269,11 @@ def generate_readme(us_theme: dict | None, fred: dict, kofia: dict | None, memor
             extra = f" ({theme_meta.get('start', '')}~{theme_meta.get('end', '')}, {ret:+.2f}%)" if isinstance(ret, (int, float)) else ""
             lines.append(f"### {title}{extra}")
             lines.append(f"![{title}](docs/content/us-theme/{run}/{name})")
+            companies = us_theme.get("companies", {})
+            cat_tickers = us_theme.get("catalog_tickers", {}).get(key, [])
+            if cat_tickers:
+                members = " · ".join(f"{companies.get(t, {}).get('ko', t)}({t})" for t in cat_tickers)
+                lines.append(f"- 구성종목 ({len(cat_tickers)}): {members}")
             lines.append("")
     else:
         lines += ["_산출물 없음_", ""]
@@ -527,10 +582,29 @@ def generate_site(us_theme: dict | None, fred: dict, kofia: dict | None, memory:
                 f'<tr><td><a href="us-theme.html#{key}">{_esc(title)}</a></td>'
                 f'<td class="muted">{_esc(period)}</td><td>{_badge(meta.get("total_return_pct"))}</td></tr>'
             )
+            companies = us_theme.get("companies", {})
+            cat_tickers = us_theme.get("catalog_tickers", {}).get(key, meta.get("tickers_present", []))
+            rets = meta.get("per_ticker_return_pct", {})
+            ordered = sorted(cat_tickers, key=lambda t: (t not in rets, -rets.get(t, 0.0)))
+            const_rows = "\n".join(
+                f"<tr><td><strong>{_esc(t)}</strong></td>"
+                f"<td>{_esc(companies.get(t, {}).get('ko', t))}</td>"
+                f"<td class=\"muted\">{_esc(companies.get(t, {}).get('en', ''))}</td>"
+                f"<td>{_esc(companies.get(t, {}).get('desc', ''))}</td>"
+                f"<td>{_badge(rets.get(t)) if t in rets else '-'}</td></tr>"
+                for t in ordered
+            )
+            const_table = (
+                f'<h3>구성종목 ({len(ordered)}종목)</h3>'
+                f'<div style="overflow-x:auto"><table class="data"><thead><tr><th>티커</th><th>기업 (한글)</th><th>영문명</th><th>설명</th><th>50거래일 수익률</th></tr></thead>'
+                f"<tbody>{const_rows}</tbody></table></div>"
+                if ordered else ""
+            )
             sections.append(
                 f'<section class="card" id="{key}"><div class="card-head"><h2>{_esc(title)} 지수</h2>{_badge(meta.get("total_return_pct"))}</div>'
                 f'<p class="muted small">최근 50거래일 · { _esc(period) } · 동일가중 지수(시작=100)</p>'
-                f'<img class="chart-img" src="content/us-theme/{run}/{name}" alt="{_esc(title)} 50거래일 지수"></section>'
+                f'<img class="chart-img" src="content/us-theme/{run}/{name}" alt="{_esc(title)} 50거래일 지수">'
+                f"{const_table}</section>"
             )
         theme_rows = "\n".join(rows)
         theme_sections = "\n".join(sections)
