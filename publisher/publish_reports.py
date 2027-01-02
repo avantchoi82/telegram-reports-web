@@ -287,6 +287,20 @@ def generate_readme(us_theme: dict | None, fred: dict, kofia: dict | None, memor
     lines.append("- 지표 해설: [CCRI 구성·해설](docs/fred.html#ccri-guide) · [패널별 해설](docs/fred.html#dashboard-guide)")
     lines.append("")
 
+    iran_path = ROOT / "publisher" / "iran_strike_picks.json"
+    if iran_path.exists():
+        try:
+            iran_data = json.loads(iran_path.read_text(encoding="utf-8"))
+            names = " · ".join(f"{p['name']}({p['code']})" for p in iran_data.get("picks", []))
+            lines += [
+                "## 이란 공습 수혜 중소형주 10선",
+                "",
+                f"- 상세: [웹 페이지](docs/iran.html) · {names}",
+                "",
+            ]
+        except (OSError, ValueError):
+            pass
+
     lines += ["## KOFIA", ""]
     if kofia:
         lines.append(f"- 최신 이미지: `{kofia['file']}` (기준 {kofia['mtime']})")
@@ -517,6 +531,8 @@ def _sidebar_html(now_str: str) -> str:
     <div class="nav-group">미국 테마 지수</div>
     <a href="us-theme.html">전체 차트</a>
 {theme_links}
+    <div class="nav-group">지정학</div>
+    <a href="iran.html">이란 공습 수혜 10선</a>
     <div class="nav-group">FRED</div>
     <a class="sub" href="fred.html#credit-crunch">신용경색 리포트</a>
     <a class="sub" href="fred.html#ccri-guide">CCRI 구성·해설</a>
@@ -619,6 +635,14 @@ def generate_site(us_theme: dict | None, fred: dict, kofia: dict | None, memory:
     risk_summary = summary_match.group(1).replace("**", "").strip().rstrip("*") if summary_match else ""
 
     # ---- overview ---------------------------------------------------------
+    iran_data: dict | None = None
+    iran_path = ROOT / "publisher" / "iran_strike_picks.json"
+    if iran_path.exists():
+        try:
+            iran_data = json.loads(iran_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            log(f"iran picks load failed: {exc}")
+
     overview_cards = []
     if us_theme:
         run = us_theme["run"]
@@ -640,6 +664,13 @@ def generate_site(us_theme: dict | None, fred: dict, kofia: dict | None, memory:
         fred_card += f'<p class="small muted">유동성 대시보드 기준 { _esc(fred["liquidity_dashboard"]) }</p><img class="thumb" src="content/fred/liquidity_dashboard.png" alt="FRED 유동성 대시보드">'
     fred_card += "</section>"
     overview_cards.append(fred_card)
+    if iran_data:
+        top3 = " · ".join(f"{p['name']}({p['code']})" for p in iran_data.get("picks", [])[:3])
+        overview_cards.append(f"""<section class="card">
+  <div class="card-head"><h3>이란 공습 수혜 중소형주 10선</h3><a class="btn ghost" href="iran.html">상세 보기</a></div>
+  <p class="small muted">{_esc(iran_data.get("generated", ""))} 기준 · 지난 개전 구간(Merge 파르켓 이벤트 분석) + 이번 재개 공습 성격 반영</p>
+  <p><strong>상위 후보:</strong> {_esc(top3)}</p>
+</section>""")
     if kofia:
         overview_cards.append(f"""<section class="card">
   <div class="card-head"><h3>KOFIA 최신 지표</h3><a class="btn ghost" href="kofia.html">크게 보기</a></div>
@@ -733,6 +764,50 @@ def generate_site(us_theme: dict | None, fred: dict, kofia: dict | None, memory:
     else:
         memory_body = '<section class="card"><p class="muted">산출물이 없습니다.</p></section>'
     write_page("memory.html", "메모리가격", "DRAMeXchange 스팟 가격 차트", memory_body)
+
+    # ---- Iran strike picks --------------------------------------------------
+    if iran_data:
+        logic_rows = "\n".join(
+            f"<tr><td>{_esc(c.get('from', ''))}</td><td>{_esc(c.get('to', ''))}</td><td>{_esc(c.get('implication', ''))}</td></tr>"
+            for c in iran_data.get("logic_changes", [])
+        )
+        pick_rows = "\n".join(
+            f"<tr><td><strong>{_esc(p['name'])} ({_esc(p['code'])})</strong></td>"
+            f"<td>{_esc(p.get('sector', ''))}</td><td>{_esc(p.get('logic', ''))}</td>"
+            f"<td>{_badge(p.get('prev_mar03'))}</td><td>{_badge(p.get('prev_mar05'))}</td><td>{_badge(p.get('prev_mar10'))}</td>"
+            f"<td class=\"small\">{_esc(p.get('mktcap', ''))}</td></tr>"
+            for p in iran_data.get("picks", [])
+        )
+        leader_rows = "\n".join(
+            f"<tr><td><strong>{_esc(p['name'])} ({_esc(p['code'])})</strong></td><td>{_esc(p.get('note', ''))}</td></tr>"
+            for p in iran_data.get("previous_leaders", [])
+        )
+        iran_body = f"""<section class="card">
+  <div class="card-head"><h2>{_esc(iran_data.get("title", "이란 공습 수혜주"))}</h2><span class="muted small">작성 {_esc(iran_data.get("generated", ""))} · Merge 파르켓 이벤트 분석</span></div>
+  <p><strong>지난번 공습:</strong> {_esc(iran_data.get("prev_event", ""))}</p>
+  <p><strong>이번 재개:</strong> {_esc(iran_data.get("current_event", ""))}</p>
+</section>
+<section class="card">
+  <h2>논리가 바뀐 점</h2>
+  <div style="overflow-x:auto"><table class="data"><thead><tr><th>지난번(2026년 2~3월)</th><th>이번(2027년 1월 재개)</th><th>수혜 논리에 미치는 영향</th></tr></thead><tbody>
+{logic_rows}
+  </tbody></table></div>
+</section>
+<section class="card">
+  <h2>중소형주 수혜주 10선</h2>
+  <p class="muted small">지난번 컬럼은 개전 첫 거래일 2026-03-03부터의 누적 등락률(%)입니다. 선정 기준은 이벤트 구간 수익률·지속성과 이번 공습 성격의 정합성을 함께 본 것입니다.</p>
+  <div style="overflow-x:auto"><table class="data"><thead><tr><th>종목</th><th>섹터</th><th>선정 논리</th><th>지난번 개전일</th><th>3거래일 누적</th><th>10거래일 누적</th><th>시총 규모</th></tr></thead><tbody>
+{pick_rows}
+  </tbody></table></div>
+</section>
+<section class="card">
+  <h2>지난번 대장주 중 10선에서 제외한 종목</h2>
+  <div style="overflow-x:auto"><table class="data"><thead><tr><th>종목</th><th>제외 사유</th></tr></thead><tbody>
+{leader_rows}
+  </tbody></table></div>
+  <p class="muted small">{_esc(iran_data.get("notes", ""))}</p>
+</section>"""
+        write_page("iran.html", "이란 공습 수혜", "지난 공습 이벤트 분석과 중소형주 10선", iran_body)
     return written
 
 
